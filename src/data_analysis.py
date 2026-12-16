@@ -189,7 +189,7 @@ def clean_metrics(df: DataFrame) -> DataFrame:
     df = filter_physical_outliers(df)
     df = normalize_categoricals(df)
     df = deduplicate(df)
-    df = drop_constant_columns(df)
+    # df = drop_constant_columns(df)
     return df
 
 
@@ -246,11 +246,14 @@ def discomfort_analysis(metrics: DataFrame) -> DataFrame:
     W = F.col("wind_speed_kmh")
     RH = F.col("humidity_pct")
 
+    # based on JAG/TI (Joint Action Group for Temperature Indices)
     wind_chill = (
         13.12 + 0.6215 * T - 11.37 * F.pow(W, 0.16) + 0.3965 * T * F.pow(W, 0.16)
     )
 
+    # converting degrees Celsius to degrees Fahrenheit
     T_f = T * 9.0 / 5.0 + 32.0
+    # based on NWS (Steadman–Rothfusz equation)
     HI_f = (
         -42.379
         + 2.04901523 * T_f
@@ -262,6 +265,7 @@ def discomfort_analysis(metrics: DataFrame) -> DataFrame:
         + 8.5282e-4 * T_f * RH * RH
         - 1.99e-6 * T_f * T_f * RH * RH
     )
+    # Сonversion back to Celsius
     heat_index = (HI_f - 32.0) * 5.0 / 9.0
 
     df = metrics.withColumn("wind_chill_c", F.when((T <= 10) & (W >= 4.8), wind_chill))

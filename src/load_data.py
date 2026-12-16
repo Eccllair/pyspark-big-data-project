@@ -1,5 +1,4 @@
 import asyncio
-import getpass
 import logging
 from pathlib import Path
 
@@ -7,21 +6,19 @@ import kagglehub
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 
-# from config.settings import ProjectSettings
+from config.settings import ProjectSettings
 
 logger = logging.getLogger("KaggleLoader")
 logging.basicConfig(level=logging.INFO)
-# settings = ProjectSettings()
-# user = settings.USER
-user = getpass.getuser()
+settings = ProjectSettings()
 
-# spark = (
-#     SparkSession.builder.appName("kaggle-to-hdfs-hive")
-#     # .remote(f"sc://{settings.HOST}:15002")
-#     .config("hive.metastore.uris", settings.METASTORE)
-#     .enableHiveSupport()
-#     .getOrCreate()
-# )
+spark = (
+    SparkSession.builder.appName("kaggle-to-hdfs-hive")
+    # .remote(f"sc://{settings.HOST}:15002")
+    .config("hive.metastore.uris", settings.METASTORE)
+    .enableHiveSupport()
+    .getOrCreate()
+)
 spark.conf.set("spark.sql.parquet.int96RebaseModeInWrite", "LEGACY")
 
 ###---------------------------###
@@ -32,7 +29,7 @@ spark.conf.set("spark.sql.parquet.int96RebaseModeInWrite", "LEGACY")
 def kaggle_to_hdfs(handle: str) -> dict[str, DataFrame]:
     path = kagglehub.dataset_download(handle)
     dataset_key = handle.replace("/", "__")
-    hdfs_out = f"hdfs:///user/{user}/kaggle/{dataset_key}"
+    hdfs_out = f"hdfs:///user/{settings.USER}/kaggle/{dataset_key}"
     res = {}
     for obj in Path(path).iterdir():
         if not obj.is_file():
@@ -180,24 +177,17 @@ def _metrics_daily(df: DataFrame) -> DataFrame:
 if __name__ == "__main__":
     spark.sql("CREATE DATABASE IF NOT EXISTS analytics")
 
-    # raw = _flat_to_dict(
-    #     asyncio.run(
-    #         kaggles_to_hdfs(
-    #             [
-    #                 "prasad22/weather-data",
-    #                 "muthuj7/weather-dataset",
-    #                 "guillemservera/global-daily-climate-data",
-    #             ]
-    #         )
-    #     )
-    # )
-    raw = {
-        "prasad22/weather-data::weather_data.csv": spark.read.csv("hdfs:///user/student35020/kaggle/prasad22__weather-data/weather_data.csv", header=True, inferSchema=True),
-        "muthuj7/weather-dataset::weatherHistory.csv": spark.read.csv("hdfs:///user/student35020/kaggle/muthuj7__weather-dataset/weatherHistory.csv", header=True, inferSchema=True),
-        "global-daily-climate-data/data::cities.csv": spark.read.csv("hdfs:///user/student35020/kaggle/guillemservera__global-daily-climate-data/cities.csv", header=True, inferSchema=True),
-        "global-daily-climate-data/data::countries.csv": spark.read.csv("hdfs:///user/student35020/kaggle/guillemservera__global-daily-climate-data/countries.csv", header=True, inferSchema=True),
-        "global-daily-climate-data/data::daily_weather.parquet": spark.read.load("hdfs:///user/student35020/kaggle/guillemservera__global-daily-climate-data/daily_weather.parquet"),
-    }
+    raw = _flat_to_dict(
+        asyncio.run(
+            kaggles_to_hdfs(
+                [
+                    "prasad22/weather-data",
+                    "muthuj7/weather-dataset",
+                    "guillemservera/global-daily-climate-data",
+                ]
+            )
+        )
+    )
 
     metrics = (
         _metrics_prasad(_pick(raw, "weather_data.csv"))
@@ -213,9 +203,9 @@ if __name__ == "__main__":
     cities = _pick(raw, "cities.csv")
     countries = _pick(raw, "countries.csv")
 
-    _write_to_hive(metrics, "analytics.metrics")
-    _write_to_hive(cities, "analytics.cities")
-    _write_to_hive(countries, "analytics.countries")
-    # metrics.write.mode("append").saveAsTable("analytics.metrics")
-    # cities.write.mode("append").saveAsTable("analytics.cities")
-    # countries.write.mode("append").saveAsTable("analytics.countries")
+    # _write_to_hive(metrics, "analytics.metrics")
+    # _write_to_hive(cities, "analytics.cities")
+    # _write_to_hive(countries, "analytics.countries")
+    metrics.write.mode("append").saveAsTable("analytics.metrics")
+    cities.write.mode("append").saveAsTable("analytics.cities")
+    countries.write.mode("append").saveAsTable("analytics.countries")
