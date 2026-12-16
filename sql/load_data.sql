@@ -1,0 +1,1 @@
+LOAD DATA INPATH '/path/to/hdfs/file.csv' INTO TABLE your_table_name;

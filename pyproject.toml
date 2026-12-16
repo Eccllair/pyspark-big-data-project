@@ -1,0 +1,25 @@
+[project]
+name = "big-data"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "igor",email = "i.kalinin@estesis.tech"}
+]
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "kagglehub (>=1.0.3,<2.0.0)",
+    "pyspark (>=4.3.0,<5.0.0)",
+    "spark (>=0.4.1,<0.5.0)",
+    "pydantic (>=2.14.4,<3.0.0)",
+    "pydantic-settings (>=2.16.4,<3.0.0)"
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+
+[tool.poetry]
+package-mode = false
